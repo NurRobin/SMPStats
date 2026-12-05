@@ -6,6 +6,7 @@ import de.nurrobin.smpstats.StatsService;
 import de.nurrobin.smpstats.health.ServerHealthService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -32,7 +33,11 @@ public class MainMenuGui implements InventoryGui, InventoryHolder {
     static final String MENU_BACK_COMMAND = "waldcraftmenu:menu zurueck";
     private static final String MENU_PLUGIN = "WaldcraftMenu";
     private static final String TEXT_MENU_DOOR_NAME = "« Zurück";
-    private static final String TEXT_MENU_DOOR_LORE = "Zu: Menü";
+    private static final String TEXT_MENU_DOOR_LORE_LABEL = "Zu: ";
+    private static final String TEXT_MENU_DOOR_LORE_TARGET = "Menü";
+    /** Colours of the door in every menu of the server: gold name, grey label, white target. */
+    private static final TextColor DOOR_NAME_COLOR = TextColor.fromHexString("#F2C14E");
+    private static final TextColor DOOR_LABEL_COLOR = TextColor.fromHexString("#9DA5B4");
 
     private final SMPStats plugin;
     private final GuiManager guiManager;
@@ -174,8 +179,9 @@ public class MainMenuGui implements InventoryGui, InventoryHolder {
         // Back door to the server menu, only while the menu plugin is active
         if (menuPluginActive.getAsBoolean()) {
             inventory.setItem(SLOT_MENU_DOOR, createGuiItem(Material.OAK_DOOR,
-                    Component.text(TEXT_MENU_DOOR_NAME, NamedTextColor.RED),
-                    Component.text(TEXT_MENU_DOOR_LORE, NamedTextColor.GRAY)));
+                    Component.text(TEXT_MENU_DOOR_NAME, DOOR_NAME_COLOR),
+                    Component.text(TEXT_MENU_DOOR_LORE_LABEL, DOOR_LABEL_COLOR)
+                            .append(Component.text(TEXT_MENU_DOOR_LORE_TARGET, NamedTextColor.WHITE))));
         }
     }
 

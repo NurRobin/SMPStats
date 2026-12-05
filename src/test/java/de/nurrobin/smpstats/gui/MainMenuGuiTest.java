@@ -184,11 +184,27 @@ class MainMenuGuiTest {
         assertEquals(java.util.List.of("Zu: Menü"),
                 door.getItemMeta().lore().stream().map(plain::serialize).toList());
 
+        assertEquals(net.kyori.adventure.text.format.TextColor.fromHexString("#F2C14E"),
+                door.getItemMeta().displayName().color());
+        net.kyori.adventure.text.Component lore = door.getItemMeta().lore().get(0);
+        assertEquals(net.kyori.adventure.text.format.TextColor.fromHexString("#9DA5B4"), lore.color());
+        assertEquals(net.kyori.adventure.text.format.NamedTextColor.WHITE, lore.children().get(0).color());
+
         MainMenuGui withoutMenu = new MainMenuGui(plugin, guiManager, statsService, healthService, () -> false);
         withoutMenu.open(player);
         ItemStack slot = withoutMenu.getInventory().getItem(36);
         assertNotNull(slot);
         assertEquals(Material.BLACK_STAINED_GLASS_PANE, slot.getType());
+    }
+
+    @Test
+    void pluginYmlHasNoSoftdependOnTheMenuBecauseTheMenuSoftdependsOnSmpstats() throws Exception {
+        try (var in = getClass().getResourceAsStream("/plugin.yml")) {
+            var yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            assertFalse(yaml.getStringList("softdepend").contains("WaldcraftMenu"));
+            assertFalse(yaml.getStringList("depend").contains("WaldcraftMenu"));
+        }
     }
 
     @Test
