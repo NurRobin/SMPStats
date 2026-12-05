@@ -173,6 +173,61 @@ class MainMenuGuiTest {
     }
 
     @Test
+    void menuDoorOnSlot36OnlyWhenMenuPluginIsPresent() {
+        MainMenuGui withMenu = new MainMenuGui(plugin, guiManager, statsService, healthService, () -> true);
+        withMenu.open(player);
+        ItemStack door = withMenu.getInventory().getItem(36);
+        assertNotNull(door);
+        assertEquals(Material.OAK_DOOR, door.getType());
+        PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
+        assertEquals("« Zurück", plain.serialize(door.getItemMeta().displayName()));
+        assertEquals(java.util.List.of("Zu: Menü"),
+                door.getItemMeta().lore().stream().map(plain::serialize).toList());
+
+        MainMenuGui withoutMenu = new MainMenuGui(plugin, guiManager, statsService, healthService, () -> false);
+        withoutMenu.open(player);
+        ItemStack slot = withoutMenu.getInventory().getItem(36);
+        assertNotNull(slot);
+        assertEquals(Material.BLACK_STAINED_GLASS_PANE, slot.getType());
+    }
+
+    @Test
+    void menuDoorClickClosesInventoryAndRunsMenuCommand() {
+        PlayerMock spyPlayer = spy(player);
+        doReturn(true).when(spyPlayer).performCommand(anyString());
+        MainMenuGui gui = new MainMenuGui(plugin, guiManager, statsService, healthService, () -> true);
+        gui.open(spyPlayer);
+        clearInvocations(spyPlayer); // openInventory closes a previous inventory internally
+
+        InventoryClickEvent event = mock(InventoryClickEvent.class);
+        when(event.getSlot()).thenReturn(36);
+        when(event.getWhoClicked()).thenReturn(spyPlayer);
+
+        gui.handleClick(event);
+
+        verify(spyPlayer).closeInventory();
+        verify(spyPlayer).performCommand("waldcraftmenu:menu zurueck");
+        verify(guiManager, never()).openGui(any(), any());
+    }
+
+    @Test
+    void slot36ClickDoesNothingWithoutMenuPlugin() {
+        PlayerMock spyPlayer = spy(player);
+        MainMenuGui gui = new MainMenuGui(plugin, guiManager, statsService, healthService, () -> false);
+        gui.open(spyPlayer);
+        clearInvocations(spyPlayer); // openInventory closes a previous inventory internally
+
+        InventoryClickEvent event = mock(InventoryClickEvent.class);
+        when(event.getSlot()).thenReturn(36);
+        when(event.getWhoClicked()).thenReturn(spyPlayer);
+
+        gui.handleClick(event);
+
+        verify(spyPlayer, never()).performCommand(anyString());
+        verify(spyPlayer, never()).closeInventory();
+    }
+
+    @Test
     void hasQuickTipsItems() {
         MainMenuGui gui = new MainMenuGui(plugin, guiManager, statsService, healthService);
         gui.open(player);

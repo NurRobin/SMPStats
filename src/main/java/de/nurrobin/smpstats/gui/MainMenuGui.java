@@ -17,6 +17,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 import static de.nurrobin.smpstats.gui.GuiUtils.*;
 
@@ -25,11 +26,20 @@ import static de.nurrobin.smpstats.gui.GuiUtils.*;
  * Provides access to player stats, server health, and leaderboards.
  */
 public class MainMenuGui implements InventoryGui, InventoryHolder {
+    /** Slot of the back door to the server menu (last row, first column). */
+    static final int SLOT_MENU_DOOR = 36;
+    /** Command that returns the player to the server menu plugin. */
+    static final String MENU_BACK_COMMAND = "waldcraftmenu:menu zurueck";
+    private static final String MENU_PLUGIN = "WaldcraftMenu";
+    private static final String TEXT_MENU_DOOR_NAME = "« Zurück";
+    private static final String TEXT_MENU_DOOR_LORE = "Zu: Menü";
+
     private final SMPStats plugin;
     private final GuiManager guiManager;
     private final Inventory inventory;
     private final StatsService statsService;
     private final ServerHealthService healthService;
+    private final BooleanSupplier menuPluginActive;
 
     /**
      * Creates a new MainMenuGui instance.
@@ -37,10 +47,21 @@ public class MainMenuGui implements InventoryGui, InventoryHolder {
      * which initializes items based on the player's permissions.
      */
     public MainMenuGui(SMPStats plugin, GuiManager guiManager, StatsService statsService, ServerHealthService healthService) {
+        this(plugin, guiManager, statsService, healthService,
+                () -> Bukkit.getPluginManager().isPluginEnabled(MENU_PLUGIN));
+    }
+
+    /**
+     * Same as the four-argument constructor, with an injectable check for the menu plugin
+     * (the back door is only shown while it returns true).
+     */
+    MainMenuGui(SMPStats plugin, GuiManager guiManager, StatsService statsService, ServerHealthService healthService,
+                BooleanSupplier menuPluginActive) {
         this.plugin = plugin;
         this.guiManager = guiManager;
         this.statsService = statsService;
         this.healthService = healthService;
+        this.menuPluginActive = menuPluginActive;
         this.inventory = Bukkit.createInventory(this, 45, 
                 Component.text("📊 ", NamedTextColor.GOLD)
                         .append(Component.text("SMPStats Menu", NamedTextColor.WHITE)));
@@ -149,6 +170,13 @@ public class MainMenuGui implements InventoryGui, InventoryHolder {
         inventory.setItem(40, createGuiItem(Material.BARRIER,
                 Component.text("✖ Close", NamedTextColor.RED),
                 Component.text("Close this menu", NamedTextColor.GRAY)));
+
+        // Back door to the server menu, only while the menu plugin is active
+        if (menuPluginActive.getAsBoolean()) {
+            inventory.setItem(SLOT_MENU_DOOR, createGuiItem(Material.OAK_DOOR,
+                    Component.text(TEXT_MENU_DOOR_NAME, NamedTextColor.RED),
+                    Component.text(TEXT_MENU_DOOR_LORE, NamedTextColor.GRAY)));
+        }
     }
 
     private void fillBackground() {
@@ -285,6 +313,10 @@ public class MainMenuGui implements InventoryGui, InventoryHolder {
                         player.sendMessage(Component.text("Storage is not available.", NamedTextColor.RED));
                     }
             );
+        } else if (event.getSlot() == SLOT_MENU_DOOR && menuPluginActive.getAsBoolean()) {
+            // Back to the server menu
+            player.closeInventory();
+            player.performCommand(MENU_BACK_COMMAND);
         } else if (event.getSlot() == 40) {
             // Close menu
             player.closeInventory();

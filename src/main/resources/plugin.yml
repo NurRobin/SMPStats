@@ -4,6 +4,7 @@ main: de.nurrobin.smpstats.SMPStats
 api-version: '26.2'
 author: nurrobin
 description: Player statistics plugin for Paper 26.x SMP servers.
+softdepend: [WaldcraftMenu]
 commands:
   stats:
     description: Zeigt SMPStats Statistiken.
